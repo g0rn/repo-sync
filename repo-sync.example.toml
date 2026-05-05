@@ -1,0 +1,30 @@
+schema = "v1"
+
+[monorepos]
+repos = [
+  { url = "git@github.com:prj/super-monster.git" },
+  { url = "git@github.com:prj/super-monster-manifests.git" },
+  { url = "git@github.com:prj/services.git", folder = "special-thing" },
+]
+
+[libraries]
+repos = [
+  { url = "git@github.com:prj/pewpew.git" },
+  { url = "git@github.com:prj/utils.git" },
+]
+
+[libraries.tfe-modules]
+repos = [{ url = "git@github.com:prj/tfe-pewpew.git" }]
+
+[legacy.proxy-parser]
+repos = [
+  { url = "https://bitbucket.com/sample-url-1.git" },
+  { url = "https://bitbucket.com/sample-url-2.git" },
+]
+
+[legacy.oblivion]
+repos = [
+  { url = "https://bitbucket.com/obl-1.git" },
+  { url = "https://bitbucket.com/obl-2.git" },
+]
+
