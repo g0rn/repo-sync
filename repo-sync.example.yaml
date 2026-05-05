@@ -1,0 +1,23 @@
+schema: v1
+monorepos:
+  repos:
+    - url: github.com/prj/super-monster.git
+    - url: github.com/prj/super-monster-manifests.git
+    - url: github.com/prj/services.git
+      folder: special-thing
+libraries:
+  repos:
+    - url: github.com/prj/pewpew.git
+    - url: github.com/prj/utils.git
+  tfe-modules:
+    repos:
+      - url: github.com/prj/tfe-pewpew.git
+legacy:
+  proxy-parser:
+    repos:
+      - url: sample-url-1.git
+      - url: sample-url-2.git
+  oblivion:
+    repos:
+      - url: obl-1.git
+      - url: obl-2.git
