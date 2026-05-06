@@ -27,4 +27,3 @@ repos = [
   { url = "https://bitbucket.com/obl-1.git" },
   { url = "https://bitbucket.com/obl-2.git" },
 ]
-
