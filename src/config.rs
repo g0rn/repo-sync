@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 #[derive(Debug, Deserialize, PartialEq)]
 pub struct Config {
-    pub schema: String,
+    pub schema: Option<String>,
 
     #[serde(default, flatten)]
     pub categories: BTreeMap<String, Category>,
@@ -37,16 +37,22 @@ pub enum ConfigError {
 
     #[error("config file is missing the required `schema` field")]
     MissingSchema,
+
+    #[error("schema {schema} is not supported")]
+    InvalidSchema { schema: String },
 }
 
 impl Config {
     pub fn from_str(s: &str) -> Result<Self, ConfigError> {
-        let cfg: Config = toml::from_str(s)?;
+        let mut cfg: Config = toml::from_str(s)?;
 
-        if cfg.schema.is_empty() {
-            return Err(ConfigError::MissingSchema);
+        let schema = cfg.schema.take().ok_or(ConfigError::MissingSchema)?;
+        const SUPPORTED_SCHEMAS: [&str; 1] = ["v1"];
+        if !SUPPORTED_SCHEMAS.contains(&schema.as_str()) {
+            return Err(ConfigError::InvalidSchema { schema });
         }
 
+        cfg.schema = Some(schema);
         Ok(cfg)
     }
 
@@ -72,7 +78,19 @@ mod tests {
         "#;
 
         let err = Config::from_str(toml_str).unwrap_err();
-        assert!(err.to_string().contains("missing field `schema`"));
+        assert!(matches!(err, ConfigError::MissingSchema));
+    }
+
+    #[test]
+    fn config_from_str_invalid_schema() {
+        let toml_str = r#"
+            schema = "pew-pew"
+            [monorepos]
+            repos = [{ url = "qwe" }]
+        "#;
+
+        let err = Config::from_str(toml_str).unwrap_err();
+        assert!(matches!(err, ConfigError::InvalidSchema { .. }));
     }
 
     #[test]
@@ -82,7 +100,7 @@ mod tests {
         "#;
 
         let c = Config::from_str(toml_str).unwrap();
-        assert_eq!(c.schema, "v1");
+        assert_eq!(c.schema.as_deref(), Some("v1"));
         assert_eq!(c.categories.len(), 0);
     }
 
@@ -96,7 +114,7 @@ mod tests {
         "#;
 
         let c = Config::from_str(toml_str).unwrap();
-        assert_eq!(c.schema, "v1");
+        assert_eq!(c.schema.as_deref(), Some("v1"));
 
         let mr = c
             .categories
@@ -122,7 +140,7 @@ mod tests {
         "#;
 
         let c = Config::from_str(toml_str).unwrap();
-        assert_eq!(c.schema, "v1");
+        assert_eq!(c.schema.as_deref(), Some("v1"));
 
         let mr = c
             .categories
@@ -170,7 +188,7 @@ mod tests {
         let toml_str = include_str!("../repo-sync.example.toml");
 
         let c = Config::from_str(toml_str).unwrap();
-        assert_eq!(c.schema, "v1");
+        assert_eq!(c.schema.as_deref(), Some("v1"));
         assert_ne!(c.categories.len(), 0);
 
         c.categories
