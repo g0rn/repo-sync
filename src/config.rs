@@ -1,4 +1,6 @@
 use std::collections::BTreeMap;
+use std::io;
+use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
@@ -25,13 +27,34 @@ pub struct Repo {
     pub folder: Option<String>,
 }
 
+#[derive(Debug, thiserror::Error)]
+pub enum ConfigError {
+    #[error("config file is missing or unreadable: {path}")]
+    Io { path: PathBuf, source: io::Error },
+
+    #[error(transparent)]
+    Toml(#[from] toml::de::Error),
+
+    #[error("config file is missing the required `schema` field")]
+    MissingSchema,
+}
+
 impl Config {
-    pub fn from_str(s: &str) -> Result<Self, toml::de::Error> {
-        toml::from_str(s)
+    pub fn from_str(s: &str) -> Result<Self, ConfigError> {
+        let cfg: Config = toml::from_str(s)?;
+
+        if cfg.schema.is_empty() {
+            return Err(ConfigError::MissingSchema);
+        }
+
+        Ok(cfg)
     }
 
-    pub fn from_file(path: &str) -> Result<Self, Box<dyn std::error::Error>> {
-        let content = std::fs::read_to_string(path)?;
+    pub fn from_file(path: &Path) -> Result<Self, ConfigError> {
+        let content = std::fs::read_to_string(path).map_err(|e| ConfigError::Io {
+            path: path.to_path_buf(),
+            source: e,
+        })?;
 
         Ok(Self::from_str(&content)?)
     }
